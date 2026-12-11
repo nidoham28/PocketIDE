@@ -9,6 +9,10 @@ dependencies:
   - $libs.skiko.awt.runtime.windows.x64
 
 settings:
-  compose: enabled
+  compose:
+    enabled: true
+    experimental:
+      hotReload:
+        version: "1.3.0"
   jvm:
     mainClass: com.nidoham.pocketide.MainKt
