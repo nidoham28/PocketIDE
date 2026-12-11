@@ -1,13 +1,11 @@
 package com.nidoham.pocketide
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
-import android.os.Build
 import android.os.Environment
-import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -23,6 +21,11 @@ class MainActivity : ComponentActivity() {
     private val workspacePathState = mutableStateOf<String?>(null)
     private val workspaceErrorState = mutableStateOf<String?>(null)
     private val storageAccessRequiredState = mutableStateOf(false)
+    private val storagePermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        refreshWorkspaceAccess()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -35,30 +38,22 @@ class MainActivity : ComponentActivity() {
                 workspaceDirectory = workspacePathState.value,
                 workspaceError = workspaceErrorState.value,
                 storageAccessRequired = storageAccessRequiredState.value,
-                onRequestStorageAccess = ::openStorageAccessSettings,
+                onRequestStorageAccess = ::requestStorageAccess,
             )
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            refreshWorkspaceAccess()
-        }
+        refreshWorkspaceAccess()
     }
 
     @Suppress("DEPRECATION")
     private fun refreshWorkspaceAccess() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            workspacePathState.value = null
-            workspaceErrorState.value = "Shared workspace storage requires Android 11 or later."
-            storageAccessRequiredState.value = false
-            return
-        }
-        if (!Environment.isExternalStorageManager()) {
+        if (!hasStorageAccess()) {
             workspacePathState.value = null
             workspaceErrorState.value =
-                "Allow PocketIDE to manage files to use ${workspaceDirectory.absolutePath}."
+                "Allow PocketIDE storage access to use ${workspaceDirectory.absolutePath}."
             storageAccessRequiredState.value = true
             return
         }
@@ -69,16 +64,20 @@ class MainActivity : ComponentActivity() {
         storageAccessRequiredState.value = false
     }
 
-    private fun openStorageAccessSettings() {
-        val appSettingsIntent = Intent(
-            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-            Uri.parse("package:$packageName"),
+    private fun hasStorageAccess(): Boolean {
+        return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
+            PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestStorageAccess() {
+        storagePermissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            ),
         )
-        try {
-            startActivity(appSettingsIntent)
-        } catch (_: ActivityNotFoundException) {
-            startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-        }
     }
 
     private fun ensureWorkspaceDirectory(directory: File): String? {

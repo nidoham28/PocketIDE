@@ -12,11 +12,11 @@ enum class PocketRoute(
         bottomLabel = "Project",
         title = "Projects",
     ),
-    Explore(
-        path = "/explore",
-        label = "Explore",
-        bottomLabel = "Explore",
-        title = "Explore",
+    Terminal(
+        path = "/terminal",
+        label = "Terminal",
+        bottomLabel = "Term",
+        title = "Terminal",
     ),
     AiAgent(
         path = "/ai-agent",
@@ -40,7 +40,7 @@ enum class PocketRoute(
 
 val PocketRoutes = listOf(
     PocketRoute.Projects,
-    PocketRoute.Explore,
+    PocketRoute.Terminal,
     PocketRoute.AiAgent,
     PocketRoute.Plugins,
     PocketRoute.Learn,

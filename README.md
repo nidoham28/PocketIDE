@@ -19,11 +19,13 @@ Run the project's tests with `./kotlin test`, or `./kotlin test -m <module>` for
 
 ### Shared UI foundation
 
-The shared Compose app uses `PocketRoute` for its Project, Explore, AI Agent, Plugins, and Learn destinations. Routes are defined in `shared/src/presentation/ui/navigation/Routes.kt`, and `AppNavHost.kt` selects the responsive navigation layout. Theme files live in `shared/src/presentation/ui/theme`: `Color.kt`, `Type.kt`, `Shape.kt`, `Dimension.kt`, and `Theme.kt`.
+The shared Compose app uses `PocketRoute` for its Project, Terminal, AI Agent, Plugins, and Learn destinations. Routes are defined in `shared/src/presentation/ui/navigation/Routes.kt`, and `AppNavHost.kt` selects the responsive navigation layout. Theme files live in `shared/src/presentation/ui/theme`: `Color.kt`, `Type.kt`, `Shape.kt`, `Dimension.kt`, and `Theme.kt`.
 
 The app switches between bottom navigation on compact screens, a navigation rail at medium widths, and a persistent sidebar on expanded screens. Add future destinations to `PocketRoute` and `PocketRoutes` so each layout stays in sync.
 
-Projects creates and uses `/storage/emulated/0/storage/PocketIDEProjects` on Android and `C:\storage\PocketIDEProjects` on Windows desktop. Android requires the user to grant the system's “All files access” special permission for this shared-storage path; PocketIDE links directly to the system settings screen.
+Projects creates and uses `/storage/emulated/0/storage/PocketIDEProjects` on Android and `C:\storage\PocketIDEProjects` on Windows desktop. Android requests read/write storage permission before using the shared workspace.
+
+On Android, the Terminal destination uses Termux's `terminal-view` and `terminal-emulator` libraries with an official, checksum-verified Termux APT bootstrap. The bootstrap is downloaded and installed in PocketIDE's private app storage on first use; APT, package-signing keys, HTTPS trust, and dpkg paths are redirected there so `pkg install` works with the private prefix. The official Cloudflare-backed mirror is selected by default to avoid random mirror rotation; use `termux-change-repo` to choose another. The terminal points `TERMINFO` at the bundled database so commands such as `clear` work. An internet connection is required. Android blocks downloaded executables for apps targeting API 29 or higher, so the Android app targets API 28 to support this terminal. This target is not suitable for publishing to Google Play. The desktop target shows that the Termux terminal is Android-only.
 
 ---
 

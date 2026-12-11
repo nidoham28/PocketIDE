@@ -11,3 +11,4 @@ settings:
   android:
     namespace: com.nidoham.pocketide
     applicationId: com.nidoham.pocketide
+    targetSdk: 28

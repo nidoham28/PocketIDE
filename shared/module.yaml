@@ -2,6 +2,9 @@ product:
   type: kmp/lib
   platforms: [ jvm, android ]
 
+repositories:
+  - https://jitpack.io
+
 dependencies:
   - $compose.runtime
   - $compose.foundation
@@ -12,9 +15,12 @@ dependencies:
   - $compose.hotReload.runtimeApi
   - $libs.androidx.lifecycle.viewmodel.compose
   - $libs.androidx.lifecycle.runtime.compose
+  - $libs.kotlinx.coroutines.core
 
 dependencies@android:
   - $compose.uiTooling
+  - $libs.termux.terminal.view
+  - $libs.termux.terminal.emulator
 
 settings:
   compose:

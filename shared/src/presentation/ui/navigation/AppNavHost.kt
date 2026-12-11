@@ -48,10 +48,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nidoham.pocketide.presentation.terminal.TerminalScreen
 import com.nidoham.pocketide.presentation.ui.theme.PocketBreakpoints
 import com.nidoham.pocketide.presentation.ui.theme.PocketSpacing
 
@@ -308,6 +309,14 @@ private fun RouteContent(
     compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    if (route == PocketRoute.Terminal) {
+        TerminalScreen(
+            workspaceDirectory = workspaceDirectory,
+            modifier = modifier,
+        )
+        return
+    }
+
     Box(modifier.verticalScroll(rememberScrollState())) {
         Column(
             modifier = Modifier
@@ -451,20 +460,10 @@ private fun RouteGlyph(
                 drawLine(tint, Offset(unit * 0.34f, unit * 0.6f), Offset(unit * 0.58f, unit * 0.6f))
             }
 
-            PocketRoute.Explore -> {
-                drawCircle(
-                    color = tint,
-                    radius = unit * 0.24f,
-                    center = Offset(unit * 0.42f, unit * 0.42f),
-                    style = stroke,
-                )
-                drawLine(
-                    color = tint,
-                    start = Offset(unit * 0.59f, unit * 0.59f),
-                    end = Offset(unit * 0.79f, unit * 0.79f),
-                    strokeWidth = stroke.width,
-                    cap = StrokeCap.Round,
-                )
+            PocketRoute.Terminal -> {
+                drawLine(tint, Offset(unit * 0.3f, unit * 0.27f), Offset(unit * 0.52f, middle))
+                drawLine(tint, Offset(unit * 0.52f, middle), Offset(unit * 0.3f, unit * 0.73f))
+                drawLine(tint, Offset(unit * 0.58f, unit * 0.73f), Offset(unit * 0.8f, unit * 0.73f))
             }
 
             PocketRoute.AiAgent -> {
