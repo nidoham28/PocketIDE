@@ -3,6 +3,7 @@ package com.nidoham.pocketide.presentation.ui.navigation
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,15 +52,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nidoham.pocketide.presentation.ui.theme.PocketBreakpoints
 import com.nidoham.pocketide.presentation.ui.theme.PocketSpacing
 
 @Composable
 fun AppNavHost(
-    onOpenWorkspace: () -> Unit,
-    selectedWorkspace: String?,
+    workspaceDirectory: String?,
     workspaceError: String?,
+    storageAccessRequired: Boolean,
+    onRequestStorageAccess: () -> Unit,
 ) {
     var route by remember { mutableStateOf(PocketRoute.Projects) }
 
@@ -73,9 +74,10 @@ fun AppNavHost(
                 CompactApp(
                     route = route,
                     onNavigate = { route = it },
-                    onOpenWorkspace = onOpenWorkspace,
-                    selectedWorkspace = selectedWorkspace,
+                    workspaceDirectory = workspaceDirectory,
                     workspaceError = workspaceError,
+                    storageAccessRequired = storageAccessRequired,
+                    onRequestStorageAccess = onRequestStorageAccess,
                 )
             }
 
@@ -83,9 +85,10 @@ fun AppNavHost(
                 MediumApp(
                     route = route,
                     onNavigate = { route = it },
-                    onOpenWorkspace = onOpenWorkspace,
-                    selectedWorkspace = selectedWorkspace,
+                    workspaceDirectory = workspaceDirectory,
                     workspaceError = workspaceError,
+                    storageAccessRequired = storageAccessRequired,
+                    onRequestStorageAccess = onRequestStorageAccess,
                 )
             }
 
@@ -93,9 +96,10 @@ fun AppNavHost(
                 ExpandedApp(
                     route = route,
                     onNavigate = { route = it },
-                    onOpenWorkspace = onOpenWorkspace,
-                    selectedWorkspace = selectedWorkspace,
+                    workspaceDirectory = workspaceDirectory,
                     workspaceError = workspaceError,
+                    storageAccessRequired = storageAccessRequired,
+                    onRequestStorageAccess = onRequestStorageAccess,
                 )
             }
         }
@@ -106,18 +110,17 @@ fun AppNavHost(
 private fun CompactApp(
     route: PocketRoute,
     onNavigate: (PocketRoute) -> Unit,
-    onOpenWorkspace: () -> Unit,
-    selectedWorkspace: String?,
+    workspaceDirectory: String?,
     workspaceError: String?,
+    storageAccessRequired: Boolean,
+    onRequestStorageAccess: () -> Unit,
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                Row(Modifier.fillMaxWidth()) {
                     PocketRoutes.forEach { destination ->
                         BottomNavigationItem(
                             destination = destination,
@@ -132,9 +135,10 @@ private fun CompactApp(
     ) { contentPadding ->
         RouteContent(
             route = route,
-            onOpenWorkspace = onOpenWorkspace,
-            selectedWorkspace = selectedWorkspace,
+            workspaceDirectory = workspaceDirectory,
             workspaceError = workspaceError,
+            storageAccessRequired = storageAccessRequired,
+            onRequestStorageAccess = onRequestStorageAccess,
             compact = true,
             modifier = Modifier
                 .fillMaxSize()
@@ -147,9 +151,10 @@ private fun CompactApp(
 private fun MediumApp(
     route: PocketRoute,
     onNavigate: (PocketRoute) -> Unit,
-    onOpenWorkspace: () -> Unit,
-    selectedWorkspace: String?,
+    workspaceDirectory: String?,
     workspaceError: String?,
+    storageAccessRequired: Boolean,
+    onRequestStorageAccess: () -> Unit,
 ) {
     Row(Modifier.fillMaxSize()) {
         NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
@@ -172,9 +177,10 @@ private fun MediumApp(
         }
         RouteContent(
             route = route,
-            onOpenWorkspace = onOpenWorkspace,
-            selectedWorkspace = selectedWorkspace,
+            workspaceDirectory = workspaceDirectory,
             workspaceError = workspaceError,
+            storageAccessRequired = storageAccessRequired,
+            onRequestStorageAccess = onRequestStorageAccess,
             compact = false,
             modifier = Modifier
                 .weight(1f)
@@ -188,9 +194,10 @@ private fun MediumApp(
 private fun ExpandedApp(
     route: PocketRoute,
     onNavigate: (PocketRoute) -> Unit,
-    onOpenWorkspace: () -> Unit,
-    selectedWorkspace: String?,
+    workspaceDirectory: String?,
     workspaceError: String?,
+    storageAccessRequired: Boolean,
+    onRequestStorageAccess: () -> Unit,
 ) {
     Row(Modifier.fillMaxSize()) {
         ExpandedNavigation(
@@ -205,9 +212,10 @@ private fun ExpandedApp(
         )
         RouteContent(
             route = route,
-            onOpenWorkspace = onOpenWorkspace,
-            selectedWorkspace = selectedWorkspace,
+            workspaceDirectory = workspaceDirectory,
             workspaceError = workspaceError,
+            storageAccessRequired = storageAccessRequired,
+            onRequestStorageAccess = onRequestStorageAccess,
             compact = false,
             modifier = Modifier
                 .weight(1f)
@@ -226,6 +234,7 @@ private fun ExpandedNavigation(
         modifier = Modifier
             .width(PocketBreakpoints.sidebarWidth)
             .fillMaxHeight()
+            .verticalScroll(rememberScrollState())
             .padding(PocketSpacing.medium),
     ) {
         Row(
@@ -256,77 +265,50 @@ private fun ExpandedNavigation(
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        Text(
-            text = "WORKSPACE",
-            modifier = Modifier.padding(
-                start = PocketSpacing.small,
-                bottom = PocketSpacing.small,
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 1.2.sp,
-        )
         PocketRoutes.forEach { destination ->
-            ExpandedNavigationItem(
-                destination = destination,
-                selected = route == destination,
-                onClick = { onNavigate(destination) },
-            )
+            val selected = route == destination
+            val contentColor = if (selected) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = PocketSpacing.xSmall)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.surface,
+                    )
+                    .clickable { onNavigate(destination) }
+                    .padding(horizontal = PocketSpacing.medium, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PocketSpacing.medium),
+            ) {
+                RouteGlyph(destination, tint = contentColor)
+                Text(
+                    text = destination.label,
+                    color = contentColor,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun ExpandedNavigationItem(
-    destination: PocketRoute,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val itemColor = if (selected) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-    val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = PocketSpacing.xSmall)
-            .clip(MaterialTheme.shapes.small)
-            .background(itemColor)
-            .clickable(onClick = onClick)
-            .padding(horizontal = PocketSpacing.medium, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PocketSpacing.medium),
-    ) {
-        RouteGlyph(destination, tint = contentColor)
-        Text(
-            text = destination.label,
-            color = contentColor,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-        )
     }
 }
 
 @Composable
 private fun RouteContent(
     route: PocketRoute,
-    onOpenWorkspace: () -> Unit,
-    selectedWorkspace: String?,
+    workspaceDirectory: String?,
     workspaceError: String?,
+    storageAccessRequired: Boolean,
+    onRequestStorageAccess: () -> Unit,
     compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .verticalScroll(rememberScrollState()),
-    ) {
+    Box(modifier.verticalScroll(rememberScrollState())) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -338,12 +320,18 @@ private fun RouteContent(
                 ),
             verticalArrangement = Arrangement.spacedBy(PocketSpacing.large),
         ) {
-            ScreenHeading(route)
+            Text(
+                text = route.title,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             if (route == PocketRoute.Projects) {
                 ProjectsContent(
-                    onOpenWorkspace = onOpenWorkspace,
-                    selectedWorkspace = selectedWorkspace,
+                    workspaceDirectory = workspaceDirectory,
                     workspaceError = workspaceError,
+                    storageAccessRequired = storageAccessRequired,
+                    onRequestStorageAccess = onRequestStorageAccess,
                 )
             }
         }
@@ -351,28 +339,16 @@ private fun RouteContent(
 }
 
 @Composable
-private fun ScreenHeading(route: PocketRoute) {
-    Text(
-        text = route.title,
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-}
-
-@Composable
 private fun ProjectsContent(
-    onOpenWorkspace: () -> Unit,
-    selectedWorkspace: String?,
+    workspaceDirectory: String?,
     workspaceError: String?,
+    storageAccessRequired: Boolean,
+    onRequestStorageAccess: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(PocketSpacing.medium)) {
-        Button(onClick = onOpenWorkspace) {
-            Text(if (selectedWorkspace == null) "Open folder" else "Change folder")
-        }
-        selectedWorkspace?.let { workspace ->
+        if (workspaceDirectory != null) {
             Text(
-                text = workspace,
+                text = workspaceDirectory,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -383,6 +359,11 @@ private fun ProjectsContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
+        }
+        if (storageAccessRequired) {
+            Button(onClick = onRequestStorageAccess) {
+                Text("Allow storage access")
+            }
         }
     }
 }
@@ -525,9 +506,14 @@ private fun RouteGlyph(
                     cubicTo(right, unit * 0.22f, unit * 0.65f, unit * 0.2f, middle, unit * 0.3f)
                 }
                 drawPath(book, tint, style = stroke)
-                drawLine(tint, Offset(middle, unit * 0.3f), Offset(middle, bottom), stroke.width, StrokeCap.Round)
+                drawLine(
+                    tint,
+                    Offset(middle, unit * 0.3f),
+                    Offset(middle, bottom),
+                    stroke.width,
+                    StrokeCap.Round,
+                )
             }
-
         }
     }
 }

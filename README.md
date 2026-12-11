@@ -23,7 +23,7 @@ The shared Compose app uses `PocketRoute` for its Project, Explore, AI Agent, Pl
 
 The app switches between bottom navigation on compact screens, a navigation rail at medium widths, and a persistent sidebar on expanded screens. Add future destinations to `PocketRoute` and `PocketRoutes` so each layout stays in sync.
 
-Projects uses the Android system folder picker to grant persistent, scoped read/write access to the selected workspace. Desktop uses a native directory chooser. Android does not request broad external-storage permissions.
+Projects creates and uses `/storage/emulated/0/storage/PocketIDEProjects` on Android and `C:\storage\PocketIDEProjects` on Windows desktop. Android requires the user to grant the system's “All files access” special permission for this shared-storage path; PocketIDE links directly to the system settings screen.
 
 ---
 

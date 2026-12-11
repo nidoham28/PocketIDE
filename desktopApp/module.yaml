@@ -6,6 +6,7 @@ dependencies:
   - $compose.preview
   - $libs.kotlinx.coroutines.swing
   - $libs.logback.classic
+  - $libs.skiko.awt.runtime.windows.x64
 
 settings:
   compose: enabled

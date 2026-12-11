@@ -22,9 +22,10 @@ import org.jetbrains.compose.reload.DevelopmentEntryPoint
 @Preview
 @DevelopmentEntryPoint
 fun App(
-    onOpenWorkspace: () -> Unit = {},
-    selectedWorkspace: String? = null,
+    workspaceDirectory: String? = null,
     workspaceError: String? = null,
+    storageAccessRequired: Boolean = false,
+    onRequestStorageAccess: () -> Unit = {},
 ) {
     PocketTheme(darkTheme = isSystemInDarkTheme()) {
         Surface(
@@ -33,9 +34,10 @@ fun App(
         ) {
             Box(Modifier.fillMaxSize()) {
                 AppNavHost(
-                    onOpenWorkspace = onOpenWorkspace,
-                    selectedWorkspace = selectedWorkspace,
+                    workspaceDirectory = workspaceDirectory,
                     workspaceError = workspaceError,
+                    storageAccessRequired = storageAccessRequired,
+                    onRequestStorageAccess = onRequestStorageAccess,
                 )
                 Box(
                     modifier = Modifier
